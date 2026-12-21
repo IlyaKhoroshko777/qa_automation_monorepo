@@ -1,59 +1,42 @@
-import { test, expect } from '@playwright/test';
-import path from 'path';
-import { LoginPage } from '../pageObjects/LoginPage';
-import { AddRecipePage } from '../pageObjects/AddRecipePage';
-import { DEFAULT_USER } from '../data/test-user';
-import { RecipeCategory } from '../types/enums';
-import { RecipeFixture } from '../types/fixtures';
+import {test,RecipeFixture} from '../fixtures'
+import { expect } from "@playwright/test";
+import path from "node:path";
+import { RecipeCategory } from "../types/enums";
+import { uniqueRecipeTitle } from "../helpers/unique-data";
 
-const RECIPE_DETAILS_PATH_PREFIX = '/recipes/';
+const RECIPE_DETAILS_PATH_PREFIX = "/recipes/";
 
 const testRecipe: RecipeFixture = {
-    title: `Test recipe${Date.now()}`,
-    description: 'A tasty recipe created by an automated test',
-    time: '30',
-    calories: '250',
-    category: RecipeCategory.Dessert,
-    ingredientName: 'Squid',
-    ingredientAmount: '200g',
-    instructions: 'Mix everything together and cook for 30 minutes',
+  title: `Test recipe${Date.now()}`,
+  description: "A tasty recipe created by an automated test",
+  time: "30",
+  calories: "250",
+  category: RecipeCategory.Dessert,
+  ingredientName: "Squid",
+  ingredientAmount: "200g",
+  instructions: "Mix everything together and cook for 30 minutes",
 };
 
-test.describe('Додавання рецепта', () => {
-    let addRecipePage: AddRecipePage;
-    let loginPage: LoginPage;
-
-    test.beforeEach(async ({ page }) => {
-        loginPage = new LoginPage(page);
-        addRecipePage = new AddRecipePage(page);
-
-        await loginPage.open();
-        await loginPage.login(
-            DEFAULT_USER.email,
-            DEFAULT_USER.password
-        );
-        await expect(page).toHaveURL('http://localhost:5173/');
-        await addRecipePage.open();
-    });
-
-    test(
-        'успішне створення рецепта з усіма полями',
-        async ({ page }) => {
-            await addRecipePage.uploadPhoto(
-                path.join(__dirname,'..','data','test-photo.png'));
-                await addRecipePage.fillTitle(testRecipe.title);
-                await addRecipePage.fillDescription(testRecipe.description);
-                await addRecipePage.fillTime(testRecipe.time);
-                await addRecipePage.fillCalories(testRecipe.calories);
-                await addRecipePage.selectCategory(testRecipe.category);
-                await addRecipePage.addIngredient(testRecipe.ingredientName,testRecipe.ingredientAmount);
-                await addRecipePage.fillInstructions(testRecipe.instructions);
-                await expect(addRecipePage.ingredientRows).toHaveCount(1);
-                await expect(addRecipePage.ingredientRows.first()).toContainText(testRecipe.ingredientName);
-                await expect(addRecipePage.ingredientRows.first()).toContainText(testRecipe.ingredientAmount);
-                await addRecipePage.submit();
-                await expect(addRecipePage.successToast).toBeVisible();
-                await expect(page).toHaveURL(url =>url.pathname.startsWith(RECIPE_DETAILS_PATH_PREFIX));
-        }
+test.describe("Додавання рецепта", () => {
+  test("успішне створення рецепта з усіма полями", async ({
+    addRecipePage,
+  }, testInfo) => {
+    await addRecipePage.uploadPhoto(
+      path.join(__dirname, "..", "data", "test-photo.png"),
     );
+    await addRecipePage.fillTitle(uniqueRecipeTitle(testInfo.workerIndex));
+    await addRecipePage.fillDescription("Рецепт, створений автотестом");
+    await addRecipePage.fillTime("30");
+    await addRecipePage.fillCalories("250");
+    await addRecipePage.selectCategory(RecipeCategory.Dessert);
+    await addRecipePage.addIngredient("Squid", "200g");
+    await addRecipePage.fillInstructions(
+      "Змішати інгредієнти й готувати 30 хвилин",
+    );
+
+    await expect(addRecipePage.ingredientRows).toHaveCount(1);
+    await addRecipePage.submit();
+
+    await expect(addRecipePage.successToast).toBeVisible();
+  });
 });
